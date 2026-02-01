@@ -128,6 +128,37 @@ def _cached_thumbnail(session_id: str, page_num: int) -> bytes:
 
 
 @router.get(
+    "/{session_id}/pdf",
+    responses={
+        200: {"content": {"application/pdf": {}}, "description": "Original PDF file"},
+        404: {"model": ErrorResponse, "description": "Session or PDF not found"},
+    },
+    summary="Get original PDF",
+    description="Serve the original uploaded PDF file.",
+)
+async def get_pdf(session_id: str) -> Response:
+    """Get the original PDF file.
+
+    Args:
+        session_id: The session UUID.
+
+    Returns:
+        PDF file response.
+    """
+    pdf_path = _get_pdf_path(session_id)
+    pdf_bytes = pdf_path.read_bytes()
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Cache-Control": "public, max-age=3600",
+            "Content-Disposition": f"inline; filename=original.pdf",
+        },
+    )
+
+
+@router.get(
     "/{session_id}/thumbnail/{page_num}",
     responses={
         200: {"content": {"image/png": {}}, "description": "Page thumbnail"},

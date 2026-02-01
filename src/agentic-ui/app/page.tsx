@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { FileUpload } from '@/components/FileUpload';
 import { PageSelector } from '@/components/PageSelector';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { UploadResponse, PageSelection } from '@/types/api';
 
 // Dynamic import for PDFViewer to avoid SSR issues with react-pdf
@@ -25,7 +26,16 @@ export default function Page() {
   const [currentStep, setCurrentStep] = useState<WorkflowStep>('upload');
   const [uploadData, setUploadData] = useState<UploadResponse | null>(null);
   const [pageSelection, setPageSelection] = useState<PageSelection | null>(null);
-  const [isTranslating, setIsTranslating] = useState(false);
+
+  const {
+    isTranslating,
+    progress,
+    errors,
+    result,
+    startTranslation,
+    cancelTranslation,
+    downloadUrl,
+  } = useTranslation();
 
   const handleUploadComplete = useCallback((response: UploadResponse) => {
     setUploadData(response);
@@ -41,20 +51,16 @@ export default function Page() {
       return;
     }
 
-    setIsTranslating(true);
     setCurrentStep('translate');
-
-    // TODO: Implement actual translation API call
-    // For now, just simulate the state change
-    console.log('Starting translation for pages:', pageSelection.selectedPages);
-  }, [uploadData, pageSelection]);
+    startTranslation(uploadData.session_id, pageSelection.selectedPages);
+  }, [uploadData, pageSelection, startTranslation]);
 
   const handleReset = useCallback(() => {
     setCurrentStep('upload');
     setUploadData(null);
     setPageSelection(null);
-    setIsTranslating(false);
-  }, []);
+    cancelTranslation();
+  }, [cancelTranslation]);
 
   const canTranslate = pageSelection && pageSelection.selectedPages.length > 0;
 
@@ -225,14 +231,49 @@ export default function Page() {
                     <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
                       Translating Your Document
                     </h2>
-                    <p className="text-gray-600 dark:text-gray-400 mb-4">
-                      Processing {pageSelection?.selectedPages.length} page{(pageSelection?.selectedPages.length || 0) !== 1 ? 's' : ''}...
-                    </p>
+                    
+                    {/* Progress info */}
+                    {progress && (
+                      <div className="mb-4">
+                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 mb-2">
+                          <div 
+                            className="bg-blue-500 h-2.5 rounded-full transition-all duration-300"
+                            style={{ width: `${progress.total > 0 ? (progress.page / progress.total) * 100 : 0}%` }}
+                          />
+                        </div>
+                        <p className="text-gray-600 dark:text-gray-400">
+                          {progress.stage === 'starting' 
+                            ? 'Starting...' 
+                            : `Page ${progress.page} of ${progress.total} - ${progress.stage === 'ocr' ? 'Extracting text' : 'Translating'}...`}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Error display */}
+                    {errors.length > 0 && (
+                      <div className="mb-4 text-left">
+                        <p className="text-sm text-amber-600 dark:text-amber-400">
+                          {errors.length} page(s) had issues:
+                        </p>
+                        <ul className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          {errors.slice(-3).map((err, idx) => (
+                            <li key={idx}>Page {err.page_num}: {err.error}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
                     <p className="text-sm text-gray-500 dark:text-gray-500">
                       This may take a few minutes depending on document complexity.
                     </p>
+                    <button
+                      onClick={cancelTranslation}
+                      className="mt-4 px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                    >
+                      Cancel
+                    </button>
                   </>
-                ) : (
+                ) : result ? (
                   <>
                     <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
                       <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -242,14 +283,53 @@ export default function Page() {
                     <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
                       Translation Complete!
                     </h2>
+                    <p className="text-gray-600 dark:text-gray-400 mb-2">
+                      Successfully translated {result.translated_pages} of {result.total_pages} pages.
+                    </p>
+                    {result.failed_pages.length > 0 && (
+                      <p className="text-amber-600 dark:text-amber-400 text-sm mb-4">
+                        {result.failed_pages.length} page(s) could not be processed.
+                      </p>
+                    )}
+                    <div className="flex flex-col gap-3 mt-6">
+                      {downloadUrl && (
+                        <a
+                          href={downloadUrl}
+                          download
+                          className="px-6 py-3 bg-green-500 hover:bg-green-600 text-white font-medium rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                          </svg>
+                          Download Translation
+                        </a>
+                      )}
+                      <button
+                        onClick={handleReset}
+                        className="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-lg transition-colors"
+                      >
+                        Translate Another Document
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-red-100 dark:bg-red-900 flex items-center justify-center">
+                      <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                    <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                      Translation Failed
+                    </h2>
                     <p className="text-gray-600 dark:text-gray-400 mb-6">
-                      Your document has been translated successfully.
+                      {errors.length > 0 ? errors[0].error : 'An unexpected error occurred.'}
                     </p>
                     <button
                       onClick={handleReset}
                       className="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-lg transition-colors"
                     >
-                      Translate Another Document
+                      Try Again
                     </button>
                   </>
                 )}

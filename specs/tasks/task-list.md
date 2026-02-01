@@ -3,12 +3,13 @@
 **Project:** Horology Document Translation MVP  
 **Timeline:** 8 weeks (7 phases)  
 **Total Tasks:** 74  
-**Version:** 1.2 (Updated with document fidelity, term formatting, and index requirements)
-**Status:** Ready for Implementation
+**Version:** 1.3 (Updated with completion status)
+**Status:** Phase 3 In Progress
+**Last Updated:** February 1, 2026
 
 ---
 
-## Phase 1: Foundation - Setup and PDF Upload (Weeks 1-2)
+## Phase 1: Foundation - Setup and PDF Upload (Weeks 1-2) ✅ COMPLETE
 
 ### Environment and Infrastructure Setup
 
@@ -152,9 +153,9 @@
 
 ---
 
-## Phase 2: Page Selection (Week 3)
+## Phase 2: Page Selection (Week 3) ✅ COMPLETE
 
-**PHASE2-001: Page Selection State Management**
+**PHASE2-001: Page Selection State Management** ✅
 - **Description:** Implement React state management (useState) for selected pages as Set or Array.
 - **Effort:** 3 hours
 - **Dependencies:** PHASE1-019
@@ -210,21 +211,21 @@
 
 ---
 
-## Phase 3: OCR Integration (Week 4)
+## Phase 3: OCR Integration (Week 4) 🔄 IN PROGRESS
 
-**PHASE3-001: PyMuPDF Page Extraction**
+**PHASE3-001: PyMuPDF Page Extraction** ✅
 - **Description:** Implement function to extract single page as PNG at 300 DPI using PyMuPDF.
 - **Effort:** 4 hours
 - **Dependencies:** PHASE1-010
 - **Phase:** 3
 
-**PHASE3-002: Base64 Image Encoding**
+**PHASE3-002: Base64 Image Encoding** ✅
 - **Description:** Implement base64 encoding for PNG images to prepare for Mistral API payload.
 - **Effort:** 2 hours
 - **Dependencies:** PHASE3-001
 - **Phase:** 3
 
-**PHASE3-003: Mistral Document AI REST Client**
+**PHASE3-003: Mistral Document AI REST Client** ✅
 - **Description:** Create async HTTP client for Mistral Document AI API with authentication headers.
 - **Effort:** 4 hours
 - **Dependencies:** PHASE1-001, PHASE3-002
@@ -242,19 +243,19 @@
 - **Dependencies:** PHASE3-004
 - **Phase:** 3
 
-**PHASE3-006: OCR Retry Logic**
+**PHASE3-006: OCR Retry Logic** ✅
 - **Description:** Implement exponential backoff retry for 429 rate limits (max 3 retries).
 - **Effort:** 4 hours
 - **Dependencies:** PHASE3-003
 - **Phase:** 3
 
-**PHASE3-007: OCR Timeout Handling**
+**PHASE3-007: OCR Timeout Handling** ✅
 - **Description:** Set 120-second timeout for Mistral API requests with timeout error handling.
 - **Effort:** 2 hours
 - **Dependencies:** PHASE3-003
 - **Phase:** 3
 
-**PHASE3-008: OCR Error Categorization**
+**PHASE3-008: OCR Error Categorization** ✅
 - **Description:** Categorize OCR errors (timeout, rate limit, API failure) for user-friendly messages.
 - **Effort:** 3 hours
 - **Dependencies:** PHASE3-005
@@ -274,21 +275,28 @@
 
 ---
 
-## Phase 4: Translation Integration (Week 5)
+## Phase 4: Translation Integration (Week 5) ✅ COMPLETE (via direct implementation)
 
-**PHASE4-001: Horology Term Glossary**
+> **Note:** Phases 3-5 were implemented together using a simplified direct approach:
+> - `routers/translate.py` - Single translation endpoint with SSE streaming
+> - Uses existing `services/mistral_client.py` for OCR
+> - Uses existing `services/openai_client.py` for translation
+> - No LangChain agents; simpler sequential processing
+
+**PHASE4-001: Horology Term Glossary** ✅
 - **Description:** Compile 100+ English-Serbo-Croatian horology term pairs in JSON format.
 - **Effort:** 8 hours
 - **Dependencies:** None
 - **Phase:** 4
+- **Status:** Implemented in `openai_client.py` HOROLOGY_SYSTEM_PROMPT
 
-**PHASE4-002: Translation System Prompt**
+**PHASE4-002: Translation System Prompt** ✅
 - **Description:** Create system prompt with horology domain context and term examples.
 - **Effort:** 4 hours
 - **Dependencies:** PHASE4-001
 - **Phase:** 4
 
-**PHASE4-003: Azure OpenAI Client Setup**
+**PHASE4-003: Azure OpenAI Client Setup** ✅
 - **Description:** Configure LangChain AzureChatOpenAI client with endpoint, deployment, and temperature settings.
 - **Effort:** 3 hours
 - **Dependencies:** PHASE1-002

@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import telemetry
 
 from background.cleanup import start_cleanup_task, stop_cleanup_task
-from routers import pages_router, upload_router
+from routers import pages_router, translate_router, upload_router
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +38,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",  # Local Next.js dev server
+        "http://localhost:3001",
         "http://127.0.0.1:3000",
+        "http://127.0.0.1:3001",
         "https://*.azurestaticapps.net",  # Azure Static Web Apps
     ],
     allow_credentials=True,
@@ -49,6 +51,7 @@ app.add_middleware(
 # Include routers
 app.include_router(upload_router)
 app.include_router(pages_router)
+app.include_router(translate_router)
 
 
 @app.get("/")

@@ -163,9 +163,28 @@ def extract_text(file_path: str | Path) -> str:
     """
     result = ocr_document(file_path)
     
+    logger.debug(f"Mistral OCR response keys: {result.keys()}")
+    
     try:
-        return result["choices"][0]["message"]["content"]
+        # Azure AI Foundry OCR endpoint format - pages with markdown content
+        if "pages" in result:
+            # Extract markdown from all pages
+            texts = []
+            for page in result.get("pages", []):
+                if "markdown" in page:
+                    texts.append(page["markdown"])
+            return "\n\n".join(texts)
+        
+        # Chat completion format (fallback)
+        if "choices" in result:
+            return result["choices"][0]["message"]["content"]
+        
+        # Log unexpected format for debugging
+        logger.error(f"Unexpected Mistral response format: {list(result.keys())}")
+        raise MistralOCRError(f"Unexpected response format: {list(result.keys())}", retryable=False)
+        
     except (KeyError, IndexError) as e:
+        logger.error(f"Failed to extract text from response: {e}, keys: {list(result.keys())}")
         raise MistralOCRError(f"Unexpected response format: {e}", retryable=False)
 
 

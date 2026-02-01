@@ -40,7 +40,7 @@ CRITICAL FORMATTING RULES:
    - Complications (chronograph, perpetual calendar, moon phase)
    - Materials (sapphire crystal, titanium, ceramic)
 6. Preserve numerical specifications and units exactly.
-7. Track all horology terms for the index generation at the end.
+7. DO NOT include any index, glossary, or term list at the end of your translation. Just translate the content.
 
 EXAMPLE TRANSLATION:
 Original: "The escapement controls the release of energy from the mainspring."
