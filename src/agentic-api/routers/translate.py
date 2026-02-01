@@ -249,14 +249,114 @@ async def _translation_stream(
     output_path = result_dir / "translation.md"
     output_path.write_text(markdown_content, encoding="utf-8")
 
+    # Include content inline if document is small enough (< 100KB)
+    # This avoids an extra fetch request from the frontend
+    content_size = len(markdown_content.encode('utf-8'))
+    include_content = content_size < 100 * 1024  # 100KB limit
+
     # Final completion event
-    yield _format_sse_event("complete", {
+    complete_event = {
         "result_id": result_id,
         "download_url": f"/api/download/{result_id}",
         "translated_pages": len(result.translations),
         "failed_pages": result.failed_pages,
         "total_pages": total_pages,
-    })
+    }
+    
+    if include_content:
+        complete_event["content"] = markdown_content
+
+    yield _format_sse_event("complete", complete_event)
+
+
+def _normalize_page_formatting(translation: str) -> str:
+    """Normalize markdown formatting for a translated page.
+    
+    Ensures consistent formatting across pages by:
+    1. Stripping redundant page/book title headers at the start
+    2. Downgrading heading levels (h1→h3, h2→h4) to fit under ## Page X structure
+    3. Ensuring consistent blank line spacing around headings
+    
+    Args:
+        translation: Raw translated text from LLM
+        
+    Returns:
+        Normalized markdown text
+    """
+    import re
+    
+    if not translation or not translation.strip():
+        return translation
+    
+    lines = translation.split('\n')
+    result_lines: list[str] = []
+    
+    # Track if we've seen any real content yet
+    seen_content = False
+    
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        
+        # Skip empty lines at the very start
+        if not seen_content and not stripped:
+            continue
+        
+        # Check if this is a heading
+        heading_match = re.match(r'^(#{1,6})\s+(.*)$', stripped)
+        
+        if heading_match:
+            hashes = heading_match.group(1)
+            heading_text = heading_match.group(2).strip()
+            level = len(hashes)
+            
+            # Check if this is a redundant page/book title at the start
+            # Common patterns: short titles (< 50 chars), common book title words
+            if not seen_content and level <= 2:
+                # Skip if it's a short generic header (likely page/book title)
+                # Common patterns: "Početak", "Početak rada", "Poglavlje X", etc.
+                is_redundant = (
+                    len(heading_text) < 50 and
+                    not re.search(r'!\[.*?\]\(.*?\)', heading_text) and  # Not an image
+                    not re.search(r'\*\*.*?\*\*\s*\(\*.*?\*\)', heading_text)  # Not a term definition
+                )
+                if is_redundant:
+                    # Skip this redundant heading
+                    continue
+            
+            # Downgrade heading levels: h1→h3, h2→h4, etc.
+            # This ensures all content fits under the ## Page X structure
+            new_level = min(level + 2, 6)  # Cap at h6
+            new_hashes = '#' * new_level
+            
+            # Ensure blank line before heading (unless at start of result)
+            if result_lines and result_lines[-1].strip():
+                result_lines.append('')
+            
+            result_lines.append(f"{new_hashes} {heading_text}")
+            seen_content = True
+        else:
+            # Regular line (not a heading)
+            if stripped:
+                seen_content = True
+            result_lines.append(line)
+    
+    # Clean up: remove excessive blank lines (more than 2 consecutive)
+    cleaned_lines: list[str] = []
+    blank_count = 0
+    for line in result_lines:
+        if not line.strip():
+            blank_count += 1
+            if blank_count <= 2:
+                cleaned_lines.append(line)
+        else:
+            blank_count = 0
+            cleaned_lines.append(line)
+    
+    # Remove trailing blank lines
+    while cleaned_lines and not cleaned_lines[-1].strip():
+        cleaned_lines.pop()
+    
+    return '\n'.join(cleaned_lines)
 
 
 def _extract_horology_terms(text: str) -> list[tuple[str, str]]:
@@ -327,10 +427,16 @@ def _build_markdown_output(result: TranslationResult, pages: list[int]) -> str:
 
     for page_num in pages:
         if page_num in result.translations:
-            translation = result.translations[page_num]
+            # Normalize the translation formatting before processing
+            translation = _normalize_page_formatting(result.translations[page_num])
+            
+            # Add page header with proper spacing
             lines.append(f"## Page {page_num}")
             lines.append("")
-            lines.append(translation)
+            
+            # Add normalized translation content
+            if translation:
+                lines.append(translation)
             lines.append("")
             lines.append("---")
             lines.append("")

@@ -20,7 +20,20 @@ const PDFViewer = dynamic(
   }
 );
 
-type WorkflowStep = 'upload' | 'preview' | 'translate';
+// Dynamic import for TranslationView to avoid SSR issues with react-pdf
+const TranslationView = dynamic(
+  () => import('@/components/TranslationView').then((mod) => mod.TranslationView),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="flex items-center justify-center h-96 bg-gray-100 dark:bg-gray-800 rounded-lg">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    )
+  }
+);
+
+type WorkflowStep = 'upload' | 'preview' | 'translate' | 'result';
 
 export default function Page() {
   const [currentStep, setCurrentStep] = useState<WorkflowStep>('upload');
@@ -32,6 +45,7 @@ export default function Page() {
     progress,
     errors,
     result,
+    translatedContent,
     startTranslation,
     cancelTranslation,
     downloadUrl,
@@ -55,12 +69,30 @@ export default function Page() {
     startTranslation(uploadData.session_id, pageSelection.selectedPages);
   }, [uploadData, pageSelection, startTranslation]);
 
+  // Transition to result view when translation completes with content
+  useEffect(() => {
+    if (result && translatedContent && currentStep === 'translate') {
+      setCurrentStep('result');
+    }
+  }, [result, translatedContent, currentStep]);
+
   const handleReset = useCallback(() => {
     setCurrentStep('upload');
     setUploadData(null);
     setPageSelection(null);
     cancelTranslation();
   }, [cancelTranslation]);
+
+  const handleDownload = useCallback(() => {
+    if (downloadUrl) {
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = 'translation.md';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  }, [downloadUrl]);
 
   const canTranslate = pageSelection && pageSelection.selectedPages.length > 0;
 
@@ -106,13 +138,20 @@ export default function Page() {
               number={2} 
               label="Preview & Select" 
               isActive={currentStep === 'preview'}
-              isCompleted={currentStep === 'translate'}
+              isCompleted={currentStep === 'translate' || currentStep === 'result'}
             />
-            <div className={`w-12 h-0.5 ${currentStep === 'translate' ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
+            <div className={`w-12 h-0.5 ${currentStep === 'translate' || currentStep === 'result' ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
             <StepIndicator 
               number={3} 
               label="Translate" 
               isActive={currentStep === 'translate'}
+              isCompleted={currentStep === 'result'}
+            />
+            <div className={`w-12 h-0.5 ${currentStep === 'result' ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
+            <StepIndicator 
+              number={4} 
+              label="Result" 
+              isActive={currentStep === 'result'}
               isCompleted={false}
             />
           </div>
@@ -334,6 +373,18 @@ export default function Page() {
                   </>
                 )}
               </div>
+            </div>
+          )}
+
+          {currentStep === 'result' && uploadData && translatedContent && pageSelection && (
+            <div className="h-[700px]">
+              <TranslationView
+                sessionId={uploadData.session_id}
+                selectedPages={pageSelection.selectedPages}
+                translatedMarkdown={translatedContent}
+                onDownload={handleDownload}
+                onTranslateAnother={handleReset}
+              />
             </div>
           )}
         </div>

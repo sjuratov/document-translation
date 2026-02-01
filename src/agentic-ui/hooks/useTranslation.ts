@@ -29,6 +29,7 @@ export interface TranslationComplete {
   translated_pages: number;
   failed_pages: number[];
   total_pages: number;
+  content?: string;
 }
 
 export interface UseTranslationResult {
@@ -36,6 +37,7 @@ export interface UseTranslationResult {
   progress: TranslationProgress | null;
   errors: TranslationError[];
   result: TranslationComplete | null;
+  translatedContent: string | null;
   startTranslation: (sessionId: string, pages: number[]) => void;
   cancelTranslation: () => void;
   downloadUrl: string | null;
@@ -47,6 +49,7 @@ export function useTranslation(): UseTranslationResult {
   const [errors, setErrors] = useState<TranslationError[]>([]);
   const [result, setResult] = useState<TranslationComplete | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [translatedContent, setTranslatedContent] = useState<string | null>(null);
   
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -57,6 +60,7 @@ export function useTranslation(): UseTranslationResult {
     setErrors([]);
     setResult(null);
     setDownloadUrl(null);
+    setTranslatedContent(null);
 
     // Create abort controller for cancellation
     abortControllerRef.current = new AbortController();
@@ -124,7 +128,25 @@ export function useTranslation(): UseTranslationResult {
                 case 'complete':
                   const completeData = data as TranslationComplete;
                   setResult(completeData);
-                  setDownloadUrl(`${API_URL}${completeData.download_url}`);
+                  const fullDownloadUrl = `${API_URL}${completeData.download_url}`;
+                  setDownloadUrl(fullDownloadUrl);
+                  
+                  // If content is included inline, use it directly
+                  if (completeData.content) {
+                    setTranslatedContent(completeData.content);
+                  } else {
+                    // Fetch content from download URL
+                    try {
+                      const contentResponse = await fetch(fullDownloadUrl);
+                      if (contentResponse.ok) {
+                        const content = await contentResponse.text();
+                        setTranslatedContent(content);
+                      }
+                    } catch (fetchError) {
+                      console.error('Failed to fetch translated content:', fetchError);
+                    }
+                  }
+                  
                   setIsTranslating(false);
                   break;
               }
@@ -167,6 +189,7 @@ export function useTranslation(): UseTranslationResult {
     progress,
     errors,
     result,
+    translatedContent,
     startTranslation,
     cancelTranslation,
     downloadUrl,

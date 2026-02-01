@@ -27,7 +27,7 @@ HOROLOGY_SYSTEM_PROMPT = """You are a specialized translator for horology (watch
 
 CRITICAL FORMATTING RULES:
 1. The translation must be in the spirit of the Serbian language - natural and idiomatic, not literal word-for-word translations.
-2. Output must be formatted in Markdown.
+2. Output must be formatted in Markdown. DO NOT wrap your output in markdown code fences (```). Just output the markdown directly.
 3. For EVERY horology term (watch mechanism parts, tools, devices, materials):
    - Write the Serbian term in **Bold**
    - Immediately after, in parentheses, write the English term in *Italic*
@@ -74,6 +74,27 @@ class OpenAITranslationError(Exception):
     def __init__(self, message: str, retryable: bool = False):
         super().__init__(message)
         self.retryable = retryable
+
+
+def _strip_markdown_code_fences(text: str) -> str:
+    """Strip markdown code fences from LLM output.
+    
+    Models sometimes wrap their markdown output in ```markdown ... ``` blocks.
+    This function removes those fences to get the raw markdown content.
+    """
+    import re
+    
+    stripped = text.strip()
+    
+    # Pattern to match ```markdown or ```md or just ``` at the start
+    # and ``` at the end
+    pattern = r'^```(?:markdown|md)?\s*\n(.*?)\n```\s*$'
+    match = re.match(pattern, stripped, re.DOTALL | re.IGNORECASE)
+    
+    if match:
+        return match.group(1).strip()
+    
+    return text
 
 
 _client: AzureOpenAI | None = None
@@ -170,6 +191,10 @@ def translate_text(
         
         if not translated_text:
             raise OpenAITranslationError("Empty translation content", retryable=True)
+        
+        # Strip markdown code fences if the model wrapped the output
+        # Models sometimes output ```markdown ... ``` around the content
+        translated_text = _strip_markdown_code_fences(translated_text)
         
         # Log token usage for monitoring
         if response.usage:
