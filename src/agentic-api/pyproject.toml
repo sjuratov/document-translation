@@ -1,10 +1,24 @@
 [project]
 name = "agentic-api"
 version = "0.1.0"
-description = "Agentic Shell Python API"
-readme = "README.md"
+description = "Document Translation API - Horology PDF translation service"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn>=0.32.0",
+    "python-multipart>=0.0.9",    # For file uploads
+    "pymupdf>=1.24.0",            # PDF processing
+    "requests>=2.31.0",           # REST API calls for Mistral
+    "tenacity>=8.2.0",            # Retry logic
+    "azure-identity>=1.15.0",     # EntraID OAuth for Azure
+    "openai>=1.12.0",             # Azure OpenAI SDK
+    "langchain>=0.1.0",           # Agent framework
+    "langchain-openai>=0.0.5",    # LangChain Azure OpenAI
+    "python-dotenv>=1.0.0",       # Environment variables
+    "pydantic>=2.5.0",            # Data validation
+    "pydantic-settings>=2.1.0",   # Settings management
 ]
+
+[tool.setuptools]
+py-modules = ["main", "config", "telemetry"]
+packages = ["models", "routers", "services", "background", "utils"]

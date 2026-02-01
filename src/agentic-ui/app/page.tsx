@@ -1,11 +1,71 @@
+'use client';
+
+import { useState, useCallback } from 'react';
+import dynamic from 'next/dynamic';
+import { FileUpload } from '@/components/FileUpload';
+import { PageSelector } from '@/components/PageSelector';
+import type { UploadResponse, PageSelection } from '@/types/api';
+
+// Dynamic import for PDFViewer to avoid SSR issues with react-pdf
+const PDFViewer = dynamic(
+  () => import('@/components/PDFViewer').then((mod) => mod.PDFViewer),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="flex items-center justify-center h-96 bg-gray-100 dark:bg-gray-800 rounded-lg">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    )
+  }
+);
+
+type WorkflowStep = 'upload' | 'preview' | 'translate';
+
 export default function Page() {
+  const [currentStep, setCurrentStep] = useState<WorkflowStep>('upload');
+  const [uploadData, setUploadData] = useState<UploadResponse | null>(null);
+  const [pageSelection, setPageSelection] = useState<PageSelection | null>(null);
+  const [isTranslating, setIsTranslating] = useState(false);
+
+  const handleUploadComplete = useCallback((response: UploadResponse) => {
+    setUploadData(response);
+    setCurrentStep('preview');
+  }, []);
+
+  const handleSelectionChange = useCallback((selection: PageSelection) => {
+    setPageSelection(selection);
+  }, []);
+
+  const handleStartTranslation = useCallback(async () => {
+    if (!uploadData || !pageSelection || pageSelection.selectedPages.length === 0) {
+      return;
+    }
+
+    setIsTranslating(true);
+    setCurrentStep('translate');
+
+    // TODO: Implement actual translation API call
+    // For now, just simulate the state change
+    console.log('Starting translation for pages:', pageSelection.selectedPages);
+  }, [uploadData, pageSelection]);
+
+  const handleReset = useCallback(() => {
+    setCurrentStep('upload');
+    setUploadData(null);
+    setPageSelection(null);
+    setIsTranslating(false);
+  }, []);
+
+  const canTranslate = pageSelection && pageSelection.selectedPages.length > 0;
+
   return (
     <main className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 py-12 max-w-4xl">
-        <div className="text-center space-y-6">
+      <div className="container mx-auto px-4 py-8 max-w-7xl">
+        {/* Header */}
+        <div className="text-center mb-8">
           <div className="inline-block p-3 bg-blue-100 dark:bg-blue-900 rounded-full mb-4">
             <svg 
-              className="w-12 h-12 text-blue-600 dark:text-blue-400" 
+              className="w-10 h-10 text-blue-600 dark:text-blue-400" 
               fill="none" 
               stroke="currentColor" 
               viewBox="0 0 24 24"
@@ -14,62 +74,238 @@ export default function Page() {
                 strokeLinecap="round" 
                 strokeLinejoin="round" 
                 strokeWidth={2} 
-                d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" 
+                d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" 
               />
             </svg>
           </div>
-          <h1 className="text-5xl font-bold text-gray-900 dark:text-white">
-            Agentic Shell
+          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
+            Horology Document Translation
           </h1>
-          <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            A starter template for building AI-powered applications. Use skills to add agent framework integration.
+          <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+            English to Serbo-Croatian translation with domain expertise
           </p>
         </div>
 
-        <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
-            <div className="w-12 h-12 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mb-4">
-              <svg className="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              Fast Responses
-            </h3>
-            <p className="text-gray-600 dark:text-gray-300">
-              Get instant answers to your questions with AI-powered intelligence.
-            </p>
+        {/* Step Indicator */}
+        <div className="flex items-center justify-center mb-8">
+          <div className="flex items-center gap-4">
+            <StepIndicator 
+              number={1} 
+              label="Upload PDF" 
+              isActive={currentStep === 'upload'}
+              isCompleted={currentStep !== 'upload'}
+            />
+            <div className={`w-12 h-0.5 ${currentStep !== 'upload' ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
+            <StepIndicator 
+              number={2} 
+              label="Preview & Select" 
+              isActive={currentStep === 'preview'}
+              isCompleted={currentStep === 'translate'}
+            />
+            <div className={`w-12 h-0.5 ${currentStep === 'translate' ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
+            <StepIndicator 
+              number={3} 
+              label="Translate" 
+              isActive={currentStep === 'translate'}
+              isCompleted={false}
+            />
           </div>
+        </div>
 
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
-            <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center mb-4">
-              <svg className="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-              </svg>
+        {/* Main Content */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden">
+          {currentStep === 'upload' && (
+            <div className="p-8">
+              <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6 text-center">
+                Upload Your Document
+              </h2>
+              <FileUpload onUploadComplete={handleUploadComplete} />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              Contextual Understanding
-            </h3>
-            <p className="text-gray-600 dark:text-gray-300">
-              Advanced AI that understands context and provides relevant answers.
-            </p>
-          </div>
+          )}
 
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
-            <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center mb-4">
-              <svg className="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
+          {currentStep === 'preview' && uploadData && (
+            <div className="flex flex-col lg:flex-row">
+              {/* PDF Viewer */}
+              <div className="flex-1 h-[600px] lg:h-[700px]">
+                <PDFViewer 
+                  sessionId={uploadData.session_id}
+                  pageCount={uploadData.page_count}
+                  selectedPages={pageSelection?.selectedPages || []}
+                />
+              </div>
+
+              {/* Sidebar */}
+              <div className="w-full lg:w-80 p-6 border-t lg:border-t-0 lg:border-l border-gray-200 dark:border-gray-700">
+                <div className="space-y-6">
+                  {/* File Info */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
+                      Document Info
+                    </h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 dark:text-gray-400">Filename</span>
+                        <span className="text-gray-900 dark:text-white font-medium truncate max-w-[150px]">
+                          {uploadData.filename}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 dark:text-gray-400">Size</span>
+                        <span className="text-gray-900 dark:text-white font-medium">
+                          {formatFileSize(uploadData.file_size)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 dark:text-gray-400">Pages</span>
+                        <span className="text-gray-900 dark:text-white font-medium">
+                          {uploadData.page_count}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <hr className="border-gray-200 dark:border-gray-700" />
+
+                  {/* Page Selector */}
+                  <PageSelector 
+                    pageCount={uploadData.page_count}
+                    onSelectionChange={handleSelectionChange}
+                  />
+
+                  {/* Actions */}
+                  <div className="space-y-3">
+                    <button
+                      onClick={handleStartTranslation}
+                      disabled={!canTranslate}
+                      className={`
+                        w-full py-3 px-4 rounded-lg font-medium text-white
+                        transition-all duration-200
+                        ${canTranslate 
+                          ? 'bg-blue-500 hover:bg-blue-600 shadow-lg hover:shadow-xl' 
+                          : 'bg-gray-400 cursor-not-allowed'}
+                      `}
+                    >
+                      Translate {pageSelection?.selectedPages.length || 0} Page{(pageSelection?.selectedPages.length || 0) !== 1 ? 's' : ''}
+                    </button>
+                    <button
+                      onClick={handleReset}
+                      className="w-full py-2 px-4 rounded-lg font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                    >
+                      Upload Different Document
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              Secure & Private
-            </h3>
-            <p className="text-gray-600 dark:text-gray-300">
-              Your conversations are handled securely with enterprise-grade protection.
-            </p>
-          </div>
+          )}
+
+          {currentStep === 'translate' && uploadData && (
+            <div className="p-8 text-center">
+              <div className="max-w-md mx-auto">
+                {isTranslating ? (
+                  <>
+                    <div className="w-20 h-20 mx-auto mb-6">
+                      <svg className="animate-spin w-full h-full text-blue-500" viewBox="0 0 24 24">
+                        <circle 
+                          className="opacity-25" 
+                          cx="12" 
+                          cy="12" 
+                          r="10" 
+                          stroke="currentColor" 
+                          strokeWidth="4"
+                          fill="none"
+                        />
+                        <path 
+                          className="opacity-75" 
+                          fill="currentColor" 
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                    </div>
+                    <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                      Translating Your Document
+                    </h2>
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                      Processing {pageSelection?.selectedPages.length} page{(pageSelection?.selectedPages.length || 0) !== 1 ? 's' : ''}...
+                    </p>
+                    <p className="text-sm text-gray-500 dark:text-gray-500">
+                      This may take a few minutes depending on document complexity.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
+                      <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+                    <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                      Translation Complete!
+                    </h2>
+                    <p className="text-gray-600 dark:text-gray-400 mb-6">
+                      Your document has been translated successfully.
+                    </p>
+                    <button
+                      onClick={handleReset}
+                      className="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-lg transition-colors"
+                    >
+                      Translate Another Document
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="mt-8 text-center text-sm text-gray-500 dark:text-gray-500">
+          <p>Specialized in horology terminology and technical documentation</p>
         </div>
       </div>
     </main>
   );
+}
+
+interface StepIndicatorProps {
+  number: number;
+  label: string;
+  isActive: boolean;
+  isCompleted: boolean;
+}
+
+function StepIndicator({ number, label, isActive, isCompleted }: StepIndicatorProps) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className={`
+        w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm
+        transition-colors duration-200
+        ${isCompleted 
+          ? 'bg-blue-500 text-white' 
+          : isActive 
+            ? 'bg-blue-500 text-white ring-4 ring-blue-200 dark:ring-blue-800' 
+            : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}
+      `}>
+        {isCompleted ? (
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+        ) : (
+          number
+        )}
+      </div>
+      <span className={`
+        text-xs font-medium
+        ${isActive || isCompleted ? 'text-blue-500' : 'text-gray-500 dark:text-gray-400'}
+      `}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
