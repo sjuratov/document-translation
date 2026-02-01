@@ -2,7 +2,8 @@
 
 **Project:** Horology Document Translation MVP  
 **Timeline:** 8 weeks (7 phases)  
-**Total Tasks:** 62  
+**Total Tasks:** 74  
+**Version:** 1.2 (Updated with document fidelity, term formatting, and index requirements)
 **Status:** Ready for Implementation
 
 ---
@@ -335,6 +336,42 @@
 - **Dependencies:** PHASE4-005, PHASE4-001
 - **Phase:** 4
 
+**PHASE4-011: Horology Term Formatting Implementation**
+- **Description:** Update system prompt to format horology terms as **Bold Serbian** (*Italic English*) every occurrence. Add few-shot examples demonstrating correct formatting.
+- **Effort:** 4 hours
+- **Dependencies:** PHASE4-002
+- **Phase:** 4
+
+**PHASE4-012: Term Extraction and Tracking**
+- **Description:** Implement logic to extract and track all horology terms during translation for index generation. Store term pairs in translation state.
+- **Effort:** 5 hours
+- **Dependencies:** PHASE4-005
+- **Phase:** 4
+
+**PHASE4-013: Term Index Generation**
+- **Description:** Create function to generate English-Serbian and Serbian-English indices from collected terms. Sort alphabetically, deduplicate.
+- **Effort:** 4 hours
+- **Dependencies:** PHASE4-012
+- **Phase:** 4
+
+**PHASE4-014: Markdown Output Formatting**
+- **Description:** Ensure translation output is valid Markdown with proper structure (headers, tables, lists, images preserved).
+- **Effort:** 4 hours
+- **Dependencies:** PHASE4-004
+- **Phase:** 4
+
+**PHASE4-015: Document Fidelity - Table Handling**
+- **Description:** Implement table structure detection and preservation during translation. Convert to Markdown tables.
+- **Effort:** 5 hours
+- **Dependencies:** PHASE4-014
+- **Phase:** 4
+
+**PHASE4-016: Document Fidelity - Image References**
+- **Description:** Extract and preserve image references from OCR output. Embed or reference images in Markdown output.
+- **Effort:** 4 hours
+- **Dependencies:** PHASE3-005, PHASE4-014
+- **Phase:** 4
+
 ---
 
 ## Phase 5: Orchestrator and SSE Integration (Week 6)
@@ -416,48 +453,72 @@
 ## Phase 6: UI Completion and Download (Week 7)
 
 **PHASE6-001: Side-by-Side Layout Component**
-- **Description:** Create two-column layout for original and translated text display.
+- **Description:** Create two-column layout for original PDF and translated Markdown display.
 - **Effort:** 4 hours
 - **Dependencies:** PHASE1-005
 - **Phase:** 6
 
-**PHASE6-002: Synchronized Scrolling**
+**PHASE6-002: Markdown Renderer Integration**
+- **Description:** Integrate react-markdown to render translated content with bold/italic horology term formatting.
+- **Effort:** 4 hours
+- **Dependencies:** PHASE6-001
+- **Phase:** 6
+
+**PHASE6-003: Synchronized Scrolling**
 - **Description:** Implement scroll event handlers to synchronize left and right columns.
 - **Effort:** 4 hours
 - **Dependencies:** PHASE6-001
 - **Phase:** 6
 
-**PHASE6-003: Page Number Indicators**
+**PHASE6-004: Page Number Indicators**
 - **Description:** Display page numbers for both original and translated sections.
 - **Effort:** 2 hours
 - **Dependencies:** PHASE6-001
 - **Phase:** 6
 
-**PHASE6-004: Responsive Mobile Layout**
+**PHASE6-005: Document Fidelity - Image Display**
+- **Description:** Display images from original document in translated view at same positions.
+- **Effort:** 5 hours
+- **Dependencies:** PHASE6-001, PHASE4-016
+- **Phase:** 6
+
+**PHASE6-006: Document Fidelity - Table Display**
+- **Description:** Render Markdown tables with styling matching original document tables.
+- **Effort:** 4 hours
+- **Dependencies:** PHASE6-002, PHASE4-015
+- **Phase:** 6
+
+**PHASE6-007: Responsive Mobile Layout**
 - **Description:** Implement stacked vertical layout for mobile/tablet screens (<768px).
 - **Effort:** 3 hours
 - **Dependencies:** PHASE6-001
 - **Phase:** 6
 
-**PHASE6-005: Text File Generation (Backend)**
-- **Description:** Create function to generate UTF-8 encoded .txt file with translated text.
-- **Effort:** 3 hours
-- **Dependencies:** PHASE5-002
-- **Phase:** 6
-
-**PHASE6-006: Download API Endpoint**
-- **Description:** Implement GET /api/download/{result_id} endpoint with file streaming.
+**PHASE6-008: Markdown File Generation (Backend)**
+- **Description:** Create function to generate UTF-8 encoded .md file with translated content, images, and tables.
 - **Effort:** 4 hours
-- **Dependencies:** PHASE6-005
+- **Dependencies:** PHASE5-002, PHASE4-014
 - **Phase:** 6
 
-**PHASE6-007: Filename Convention**
-- **Description:** Implement naming scheme: {original}_translated_SR.txt with UTF-8 BOM.
+**PHASE6-009: Term Index Appending**
+- **Description:** Append English-Serbian and Serbian-English horology term indices at end of Markdown file.
+- **Effort:** 4 hours
+- **Dependencies:** PHASE6-008, PHASE4-013
+- **Phase:** 6
+
+**PHASE6-010: Download API Endpoint**
+- **Description:** Implement GET /api/download/{result_id} endpoint with file streaming for Markdown.
+- **Effort:** 4 hours
+- **Dependencies:** PHASE6-008
+- **Phase:** 6
+
+**PHASE6-011: Filename Convention**
+- **Description:** Implement naming scheme: {original}_translated_SR.md with UTF-8 encoding.
 - **Effort:** 2 hours
-- **Dependencies:** PHASE6-005
+- **Dependencies:** PHASE6-008
 - **Phase:** 6
 
-**PHASE6-008: Download Button UI**
+**PHASE6-012: Download Button UI**
 - **Description:** Add download button enabled after SSE completion event received.
 - **Effort:** 3 hours
 - **Dependencies:** PHASE5-008

@@ -88,12 +88,12 @@ Orchestrator Agent
 | 1 | 1-2 | Setup & Upload | 22 tasks |
 | 2 | 3 | Page Selection | 9 tasks |
 | 3 | 4 | OCR Integration | 10 tasks |
-| 4 | 5 | Translation | 10 tasks |
+| 4 | 5 | Translation + Term Formatting | 16 tasks |
 | 5 | 6 | Agent Orchestration | 12 tasks |
-| 6 | 7 | UI/UX Polish | 11 tasks |
+| 6 | 7 | UI/UX + Download | 16 tasks |
 | 7 | 8 | Testing & Launch | 12 tasks |
 
-**Total**: 62 tasks, 328 hours, 8 weeks
+**Total**: 74 tasks, ~360 hours, 8 weeks
 
 ## 🎓 Domain Focus
 
@@ -123,9 +123,14 @@ Orchestrator Agent
 - ✅ Page selection (All, Range, Individual)
 - ✅ OCR with Mistral Document AI
 - ✅ Translation EN → Serbo-Croatian with GPT-4o
+- ✅ **Document Fidelity**: Preserve images, tables, headers, paragraphs
+- ✅ **Idiomatic Translation**: Natural Serbian, not literal word-for-word
+- ✅ **Horology Term Formatting**: **Bold Serbian** (*Italic English*) every occurrence
+- ✅ **Markdown Output**: All translations formatted in Markdown
+- ✅ **Term Indices**: English-Serbian and Serbian-English glossaries at end
 - ✅ Side-by-side original/translated display
 - ✅ Progress bar with SSE
-- ✅ Download translated document
+- ✅ Download translated document (.md format)
 
 ### Excluded (Post-MVP)
 - ❌ Edit translation before downloading
@@ -159,9 +164,9 @@ Orchestrator Agent
 
 ## 📝 Document Versions
 
-- **PRD**: v1.1 (Technical review completed)
+- **PRD**: v1.2 (Technical review + Translation output requirements)
 - **ADRs**: 8 decisions documented
-- **Tasks**: 62 tasks across 7 phases
+- **Tasks**: 74 tasks across 7 phases
 - **Last Updated**: February 1, 2026
 
 ## 🤝 Contributing

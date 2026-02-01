@@ -1,8 +1,8 @@
 # Product Requirements Document: Document Translation Web Application
 
-**Version:** 1.1  
+**Version:** 1.2  
 **Date:** February 1, 2026  
-**Status:** Technical Review Complete  
+**Status:** Technical Review Complete + Translation Output Requirements Added  
 **Product:** Horology Document Translation MVP
 
 ---
@@ -12,6 +12,27 @@
 **Review Date:** February 1, 2026  
 **Reviewer:** GitHub Copilot (Technical Architecture Review)  
 **Status:** ✅ Technically Feasible with Enhancements Applied
+
+### v1.2 Updates: Translation Output Requirements
+
+The following critical requirements were added in v1.2:
+
+1. **Document Fidelity:** Translated documents must preserve the visual structure of originals (images, tables, headers, paragraphs)
+
+2. **Idiomatic Translation:** Translations must be in the spirit of Serbian language, not literal word-for-word
+
+3. **Markdown Output Format:** All translated content formatted in Markdown
+
+4. **Horology Term Formatting (CRITICAL):**
+   - Serbian terms in **Bold**, English terms in *Italic* within parentheses
+   - Format: **Serbian Term** (*English Term*)
+   - Applied **every time** the term appears (not just first occurrence)
+   - Example: **mesingani nazubljeni breg** (*brass notched cam*)
+
+5. **Horology Term Indices:** 
+   - English-Serbian index at end of document
+   - Serbian-English index at end of document
+   - Alphabetically sorted, terms appear once per index
 
 ### Key Enhancements Made
 
@@ -276,32 +297,59 @@ Build an MVP web application that streamlines the translation of English PDF doc
 ### Feature 5: Translation with Azure OpenAI GPT-4o
 **Priority:** P0 (Must Have)
 
-**Description:** Translate extracted text from English to Serbo-Croatian with horology domain awareness.
+**Description:** Translate extracted text from English to Serbo-Croatian with horology domain awareness, preserving document fidelity and applying specialized term formatting.
 
 **Requirements:**
 - Use GPT-4o model for translation
 - Apply domain-specific prompting for horology terminology
-- Maintain text structure (paragraphs, lists, headings)
-- Handle technical terms appropriately
-- Preserve numerical values and units
+- **Translation in Spirit of Serbian Language:** Ensure translations are idiomatic and natural in Serbian, not literal word-for-word translations
+- **Markdown Output Format:** All translated text must be formatted in Markdown
+- **Document Fidelity:** Preserve the visual structure of the original document:
+  - Maintain images (embedded or referenced)
+  - Preserve table structures with translated content
+  - Keep headers, lists, and paragraphs intact
+  - Preserve numerical values and units
+- **Horology Term Formatting (CRITICAL):**
+  - Serbian horology terms (watch mechanism parts, tools, devices, etc.) must be written in **Bold** font
+  - Immediately after each Serbian term, show the original English term in *Italic* font within parentheses
+  - Example: **mesingani nazubljeni breg** (*brass notched cam*), **klin za predzastoj** (*warning stop pin*)
+  - This formatting must be applied **every time** the term appears (not just first occurrence)
 - Display translation progress per page
 
 **Technical Notes:**
-- System prompt with horology domain context
-- Few-shot examples of horology terms (e.g., "escapement" → "eskapa", "tourbillon" → "turbion")
+- System prompt with horology domain context and term formatting rules
+- Few-shot examples of horology terms with proper formatting (e.g., "escapement" → "**eskapa** (*escapement*)")
 - Temperature setting for consistent translations (0.3-0.5)
 - Max tokens configuration based on page length
 - Sequential processing per page after OCR
+- Prompt must explicitly instruct: "Format all horology terms as **Serbian Term** (*English Term*) every time they appear"
 
 **Domain-Specific Prompt Elements:**
 ```
 You are a specialized translator for horology (watchmaking and timekeeping) 
-documentation from English to Serbo-Croatian. Maintain technical accuracy 
-for specialized terms such as:
-- Movement components (escapement, balance wheel, mainspring)
-- Complications (chronograph, perpetual calendar, moon phase)
-- Materials (sapphire crystal, titanium, ceramic)
-Preserve formatting, numerical specifications, and technical precision.
+documentation from English to Serbo-Croatian.
+
+CRITICAL FORMATTING RULES:
+1. The translation must be in the spirit of the Serbian language - natural and 
+   idiomatic, not literal word-for-word translations.
+2. Output must be formatted in Markdown.
+3. For EVERY horology term (watch mechanism parts, tools, devices, materials):
+   - Write the Serbian term in **Bold**
+   - Immediately after, in parentheses, write the English term in *Italic*
+   - Example: "...the **eskapa** (*escapement*) controls the release..."
+   - Example: "...using a **mesingani nazubljeni breg** (*brass notched cam*)..."
+   - IMPORTANT: Apply this formatting EVERY time the term appears, not just the first occurrence.
+4. Preserve all images, tables, headers, lists, and paragraph structure.
+5. Maintain technical accuracy for specialized terms:
+   - Movement components (escapement, balance wheel, mainspring)
+   - Complications (chronograph, perpetual calendar, moon phase)
+   - Materials (sapphire crystal, titanium, ceramic)
+6. Preserve numerical specifications and units exactly.
+7. Track all horology terms for the index generation at the end.
+
+EXAMPLE TRANSLATION:
+Original: "The escapement controls the release of energy from the mainspring."
+Serbian: "**Eskapa** (*escapement*) kontroliše oslobađanje energije iz **glavne opruge** (*mainspring*)."
 ```
 
 ---
@@ -309,7 +357,7 @@ Preserve formatting, numerical specifications, and technical precision.
 ### Feature 6: Side-by-Side Display
 **Priority:** P0 (Must Have)
 
-**Description:** Visual comparison of original and translated text for verification.
+**Description:** Visual comparison of original and translated text for verification, with full document fidelity.
 
 **Requirements:**
 - Split-screen layout with original on left, translation on right
@@ -318,11 +366,19 @@ Preserve formatting, numerical specifications, and technical precision.
 - Page number indicators for both sides
 - Responsive layout for different screen sizes
 - Ability to view original PDF rendering alongside extracted text
+- **Document Fidelity in Display:**
+  - Show images from original document in translated view (same position)
+  - Render tables with translated content preserving structure
+  - Display Markdown formatting (bold horology terms, italic English terms)
+  - Preserve visual hierarchy (headings, lists, paragraphs)
+- **Horology Term Highlighting:** Bold terms with italic parenthetical English should be visually distinct
 
 **Technical Notes:**
 - React component with two-column layout
 - Synchronized scroll event handlers
 - Mobile: stacked layout instead of side-by-side
+- Use Markdown renderer (react-markdown) for translated content
+- Image references from original PDF should be embedded or linked
 
 ---
 
@@ -349,20 +405,55 @@ Preserve formatting, numerical specifications, and technical precision.
 ### Feature 8: Download Translated Document
 **Priority:** P0 (Must Have)
 
-**Description:** Export translated text in usable format.
+**Description:** Export translated text in Markdown format with preserved document fidelity and horology term indices.
 
 **Requirements:**
 - Download button available after translation completes
-- Export format: Plain text (.txt) or PDF
-- Filename: `{original-name}_translated_SR.{ext}`
+- **Export format: Markdown (.md)** with full formatting preserved
+- Filename: `{original-name}_translated_SR.md`
 - Include metadata: translation date, page range processed
 - One-click download (no additional configuration)
+- **Document Fidelity in Export:**
+  - Preserve all images (embedded or as references)
+  - Preserve table structures with translated content
+  - Maintain Markdown formatting (bold terms, italic English)
+  - Keep headers, lists, paragraphs intact
+- **Horology Term Indices (REQUIRED):**
+  - At the end of the translated document, include:
+    1. **English-Serbian Index:** Alphabetical list of all horology terms (English → Serbian)
+    2. **Serbian-English Index:** Alphabetical list of all horology terms (Serbian → English)
+  - Each term should appear only once in each index
+  - Format: `English Term → Serbian Term` and `Serbian Term → English Term`
 
 **Technical Notes:**
-- Backend generates downloadable file
-- For text: UTF-8 encoding with Serbo-Croatian characters
-- For PDF: Generate new PDF with translated text (use ReportLab or similar)
+- Backend generates Markdown file with UTF-8 encoding
+- Translation Agent must track all horology terms during translation
+- Generate indices programmatically from collected terms
+- Images: embed as base64 or include as references to extracted images
+- Tables: render as Markdown tables
 - Cleanup temporary files after download
+
+**Index Format Example:**
+```markdown
+---
+## Index of Horology Terms
+
+### English-Serbian
+| English | Serbian |
+|---------|----------|
+| balance wheel | točak ravnoteže |
+| brass notched cam | mesingani nazubljeni breg |
+| escapement | eskapa |
+| warning stop pin | klin za predzastoj |
+
+### Serbian-English
+| Serbian | English |
+|---------|----------|
+| eskapa | escapement |
+| klin za predzastoj | warning stop pin |
+| mesingani nazubljeni breg | brass notched cam |
+| točak ravnoteže | balance wheel |
+```
 
 ---
 
